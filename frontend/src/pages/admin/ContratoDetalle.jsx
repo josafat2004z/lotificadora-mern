@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../api/cliente';
 import Modal from '../../components/Modal';
 import ReciboPago from '../../components/ReciboPago';
 import { formatoLempiras, formatoFecha, COLOR_ESTADO } from '../../utils/formato';
 
 export default function ContratoDetalle() {
+  const { puede } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   const [contrato, setContrato] = useState(null);
@@ -91,7 +93,9 @@ export default function ContratoDetalle() {
           <button className="boton boton-secundario" onClick={copiarLinkPortal}>
             {copiado ? '✅ Copiado' : '🔗 Copiar link del portal'}
           </button>
-          <button className="boton boton-peligro" onClick={eliminarContrato}>Eliminar contrato</button>
+          {puede('eliminar') && (
+            <button className="boton boton-peligro" onClick={eliminarContrato}>Eliminar contrato</button>
+          )}
         </div>
       </div>
 
@@ -121,7 +125,9 @@ export default function ContratoDetalle() {
       <div className="tarjeta" style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
           <h3 style={{ margin: 0 }}>Cuotas</h3>
-          <button className="boton boton-primario" onClick={() => abrirPago(null)}>+ Registrar abono general</button>
+          {puede('registrarPagos') && (
+            <button className="boton boton-primario" onClick={() => abrirPago(null)}>+ Registrar abono general</button>
+          )}
         </div>
         <table>
           <thead>
@@ -137,7 +143,7 @@ export default function ContratoDetalle() {
                 <td>{formatoLempiras(c.monto - c.montoPagado)}</td>
                 <td><span className="pastilla" style={{ background: COLOR_ESTADO[c.estado] }}>{c.estado}</span></td>
                 <td style={{ textAlign: 'right' }}>
-                  {c.estado !== 'Pagada' && (
+                  {c.estado !== 'Pagada' && puede('registrarPagos') && (
                     <button className="boton boton-secundario" onClick={() => abrirPago(c)}>Registrar pago</button>
                   )}
                 </td>
@@ -151,7 +157,7 @@ export default function ContratoDetalle() {
         <h3 style={{ marginTop: 0 }}>Historial de pagos</h3>
         <table>
           <thead>
-            <tr><th>Fecha</th><th>Monto</th><th>Método</th><th>Cuota</th><th>Observación</th><th></th></tr>
+            <tr><th>Fecha</th><th>Monto</th><th>Método</th><th>Cuota</th><th>Estado</th><th>Observación</th><th></th></tr>
           </thead>
           <tbody>
             {contrato.pagos.map((p) => (
@@ -159,16 +165,19 @@ export default function ContratoDetalle() {
                 <td>{formatoFecha(p.fecha)}</td>
                 <td>{formatoLempiras(p.monto)}</td>
                 <td>{p.metodo}</td>
-                <td>{p.cuota ? `#${p.cuota.numeroCuota}` : 'Abono general'}</td>
+                <td>{p.cuota ? `#${p.cuota.numeroCuota}` : p.estado === 'Pendiente' ? 'Por asignar' : 'Abono general'}</td>
+                <td>{p.estado && p.estado !== 'Confirmado' ? <Link to={`/pagos?estado=${p.estado}`}>{p.estado}</Link> : 'Confirmado'}</td>
                 <td style={{ fontSize: 13, color: 'var(--color-texto-secundario)' }}>{p.observacion || '—'}</td>
                 <td style={{ textAlign: 'right' }}>
                   <button className="boton boton-secundario" style={{ marginRight: 6 }} onClick={() => setReciboSel(p)}>🧾 Recibo</button>
-                  <button className="boton boton-peligro" onClick={() => eliminarPago(p._id)}>Eliminar</button>
+                  {puede('eliminar') && (
+                    <button className="boton boton-peligro" onClick={() => eliminarPago(p._id)}>Eliminar</button>
+                  )}
                 </td>
               </tr>
             ))}
             {contrato.pagos.length === 0 && (
-              <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--color-texto-secundario)' }}>Aún no hay pagos registrados.</td></tr>
+              <tr><td colSpan={7} style={{ textAlign: 'center', color: 'var(--color-texto-secundario)' }}>Aún no hay pagos registrados.</td></tr>
             )}
           </tbody>
         </table>

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import ReportarPago from './ReportarPago';
 import PlanoManzanas from './PlanoManzanas';
-import { formatoLempiras, formatoFecha, COLOR_ESTADO } from '../utils/formato';
+import { formatoLempiras, formatoFecha, COLOR_ESTADO, COLOR_ESTADO_PAGO } from '../utils/formato';
 import '../styles/estado.css';
 
 const ETAPAS = ['Reservado', 'Contrato firmado', 'En pagos', 'Liquidado'];
@@ -14,8 +15,27 @@ function etapaActual(estadoContrato, cuotasPagadas) {
 
 // Vista del estado de cuenta. La usan las dos formas de entrar al portal:
 // el link con código y la búsqueda por número de lote.
-export default function EstadoCuenta({ datos, alVolver }) {
+// alReportarPago(payload) -> Promise<mensaje>: la página decide a qué endpoint enviar.
+// alActualizar(): vuelve a pedir el estado de cuenta tras reportar un pago.
+export default function EstadoCuenta({ datos, alVolver, alReportarPago, alActualizar }) {
   const [verTodos, setVerTodos] = useState(false);
+  const [reportando, setReportando] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const [resueltos, setResueltos] = useState([]);
+
+  // El cliente no tiene cuenta, así que recordamos en este navegador qué pagos estaban
+  // pendientes; si ahora ya fueron revisados, se lo avisamos al volver a entrar.
+  useEffect(() => {
+    const clave = `pagos-vistos-${datos.numeroContrato}`;
+    try {
+      const vistos = JSON.parse(localStorage.getItem(clave) || '{}');
+      const cambios = (datos.historialPagos || []).filter((p) => p.id && vistos[p.id] === 'Pendiente' && p.estado !== 'Pendiente');
+      setResueltos(cambios);
+      const nuevo = {};
+      (datos.historialPagos || []).filter((p) => p.origen === 'Cliente' && p.id).forEach((p) => { nuevo[p.id] = p.estado; });
+      localStorage.setItem(clave, JSON.stringify(nuevo));
+    } catch { /* sin almacenamiento: simplemente no se muestran avisos de cambios */ }
+  }, [datos]);
 
   const paso = etapaActual(datos.estadoContrato, datos.cuotasPagadas);
   const porcentaje = datos.precioTotal ? Math.min(100, Math.round((datos.totalPagado / datos.precioTotal) * 100)) : 0;
@@ -24,6 +44,8 @@ export default function EstadoCuenta({ datos, alVolver }) {
   // Más recientes primero
   const pagos = [...(datos.historialPagos || [])].reverse();
   const pagosMostrados = verTodos ? pagos : pagos.slice(0, PAGOS_VISIBLES);
+
+  const puedePagar = alReportarPago && ['Activo', 'EnMora'].includes(datos.estadoContrato);
 
   const mensajeWhatsapp = encodeURIComponent(
     `Hola, quisiera consultar sobre mi lote ${datos.manzana}-${datos.numeroLote} (contrato ${datos.numeroContrato}).`
@@ -104,9 +126,32 @@ export default function EstadoCuenta({ datos, alVolver }) {
           </section>
         )}
 
+        {puedePagar && (
+          <button className="estado-boton pagar" onClick={() => setReportando(true)}>
+            💳 Realizar pago
+          </button>
+        )}
+
+        {/* Avisos sobre pagos reportados */}
+        {aviso && <div className="estado-aviso ok" role="status">{aviso}</div>}
+        {resueltos.map((p) => (
+          <div key={p.id} className={`estado-aviso ${p.estado === 'Confirmado' ? 'ok' : 'mal'}`} role="status">
+            {p.estado === 'Confirmado'
+              ? `✅ Tu pago de ${formatoLempiras(p.monto)} del ${formatoFecha(p.fecha)} fue confirmado.`
+              : `❌ Tu pago de ${formatoLempiras(p.monto)} del ${formatoFecha(p.fecha)} fue rechazado${p.motivoRechazo ? `: ${p.motivoRechazo}` : '.'}`}
+          </div>
+        ))}
+        {datos.pagosPendientes > 0 && (
+          <div className="estado-aviso pendiente" role="status">
+            ⏳ Tienes {datos.pagosPendientes} pago(s) por {formatoLempiras(datos.montoPendiente)} esperando confirmación de un agente. Aún no se descuentan de tu saldo.
+          </div>
+        )}
+
         {/* Historial de pagos */}
         <section className="estado-tarjeta">
-          <h2>Historial de pagos</h2>
+          <div className="estado-encabezado">
+            <h2>Historial de pagos</h2>
+          </div>
           {pagos.length === 0 ? (
             <p className="estado-vacio">Todavía no hay pagos registrados.</p>
           ) : (
@@ -116,9 +161,13 @@ export default function EstadoCuenta({ datos, alVolver }) {
                   <li key={i}>
                     <div>
                       <div className="fecha">{formatoFecha(p.fecha)}</div>
-                      <div className="metodo">{p.metodo}</div>
+                      <div className="metodo">{p.metodo}{p.referencia ? ` · Ref. ${p.referencia}` : ''}</div>
+                      {p.estado === 'Rechazado' && p.motivoRechazo && <div className="motivo">Motivo: {p.motivoRechazo}</div>}
                     </div>
-                    <div className="monto">{formatoLempiras(p.monto)}</div>
+                    <div className="derecha">
+                      <div className="monto" style={{ color: p.estado === 'Confirmado' ? undefined : COLOR_ESTADO_PAGO[p.estado] }}>{formatoLempiras(p.monto)}</div>
+                      <span className="pago-insignia" style={{ background: COLOR_ESTADO_PAGO[p.estado] }}>{p.estado}</span>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -139,6 +188,15 @@ export default function EstadoCuenta({ datos, alVolver }) {
             <button className="estado-boton secundario" onClick={alVolver}>Consultar otro lote</button>
           )}
         </div>
+
+        {reportando && (
+          <ReportarPago
+            datos={datos}
+            enviar={alReportarPago}
+            onCerrar={() => setReportando(false)}
+            onListo={(mensaje) => { setReportando(false); setAviso(mensaje); alActualizar?.(); }}
+          />
+        )}
 
         <p className="estado-pie">Contrato {datos.numeroContrato} · {formatoFecha(datos.fechaContrato)}</p>
       </main>

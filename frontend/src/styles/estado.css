@@ -85,3 +85,15 @@
   .etapa { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .barra-progreso-relleno { transition: none; } }
+
+/* Pagos reportados por el cliente */
+.historial .derecha { text-align: right; display: grid; gap: 3px; justify-items: end; }
+.historial .motivo { font-size: 12px; color: #D64533; margin-top: 2px; }
+.pago-insignia { color: #fff; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+.estado-aviso { border-radius: 10px; padding: 12px 14px; font-size: 14px; margin-bottom: 14px; border-left: 4px solid; }
+.estado-aviso.ok { background: #E7F5EF; border-color: #1E9E7A; color: #12342B; }
+.estado-aviso.mal { background: #FBEAE7; border-color: #D64533; color: #5A1C14; }
+.estado-aviso.pendiente { background: #FDF3DF; border-color: #B7791F; color: #5A3E0A; }
+
+.estado-boton.pagar { width: 100%; background: #1B5E4B; color: #fff; font-size: 17px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(27, 94, 75, 0.35); }
+.estado-boton.pagar:hover { background: #164d3d; }

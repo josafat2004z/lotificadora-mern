@@ -8,7 +8,7 @@ const usuarioSchema = new mongoose.Schema(
     contrasenaHash: { type: String, required: true },
     rol: {
       type: String,
-      enum: ['Administrador', 'Vendedor', 'Cobrador'],
+      enum: ['Agente', 'Vendedor', 'Cobrador'],
       default: 'Vendedor',
     },
     activo: { type: Boolean, default: true },

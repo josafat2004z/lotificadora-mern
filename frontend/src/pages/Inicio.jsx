@@ -51,7 +51,7 @@ export default function Inicio() {
 
           <Link to="/login" className="opcion opcion-admin">
             <span className="icono"><IconoPanel /></span>
-            <h2>Administración</h2>
+            <h2>Agente</h2>
             <p>Acceso del personal para gestionar clientes, lotes, contratos y pagos.</p>
             <span className="entrar">Iniciar sesión <Flecha /></span>
           </Link>

@@ -103,7 +103,7 @@ export default function Usuarios() {
             <div className="campo">
               <label>Rol</label>
               <select value={form.rol} onChange={(e) => setForm({ ...form, rol: e.target.value })}>
-                {['Administrador', 'Vendedor', 'Cobrador'].map((r) => <option key={r} value={r}>{r}</option>)}
+                {['Agente', 'Vendedor', 'Cobrador'].map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </div>
             <button className="boton boton-primario" style={{ width: '100%', justifyContent: 'center' }}>Guardar</button>

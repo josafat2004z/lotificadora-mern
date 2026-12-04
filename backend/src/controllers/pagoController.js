@@ -2,6 +2,9 @@ const Pago = require('../models/Pago');
 const Cuota = require('../models/Cuota');
 const Contrato = require('../models/Contrato');
 const Historial = require('../models/Historial');
+const { SOLO_CONFIRMADOS, repartirMonto } = require('../utils/pagos');
+
+const esConfirmado = (p) => !['Pendiente', 'Rechazado'].includes(p.estado);
 
 function estadoCuotaSegunMonto(cuota) {
   if (cuota.montoPagado <= 0) return 'Pendiente';
@@ -44,8 +47,10 @@ async function obtenerPorId(req, res, next) {
 // Listado general de pagos (más recientes primero) con cliente y lote ya cargados.
 async function listar(req, res, next) {
   try {
-    const { contrato, buscar, metodo, desde, hasta } = req.query;
+    const { contrato, buscar, metodo, desde, hasta, estado } = req.query;
     const filtro = {};
+    if (estado === 'Confirmado') Object.assign(filtro, SOLO_CONFIRMADOS);
+    else if (['Pendiente', 'Rechazado'].includes(estado)) filtro.estado = estado;
     if (contrato) filtro.contrato = contrato;
     if (metodo) filtro.metodo = metodo;
     if (desde || hasta) {
@@ -174,6 +179,9 @@ async function actualizar(req, res, next) {
   try {
     const pago = await Pago.findById(req.params.id);
     if (!pago) return res.status(404).json({ mensaje: 'Pago no encontrado.' });
+    if (!esConfirmado(pago)) {
+      return res.status(400).json({ mensaje: 'Este pago aún no está confirmado. Usa Confirmar o Rechazar en la revisión.' });
+    }
 
     const nuevoMonto = req.body.monto !== undefined ? req.body.monto : pago.monto;
 
@@ -224,7 +232,8 @@ async function eliminar(req, res, next) {
     const pago = await Pago.findById(req.params.id);
     if (!pago) return res.status(404).json({ mensaje: 'Pago no encontrado.' });
 
-    if (pago.cuota) {
+    // Un pago pendiente o rechazado nunca tocó las cuotas, así que no hay nada que revertir
+    if (pago.cuota && esConfirmado(pago)) {
       const cuota = await Cuota.findById(pago.cuota);
       if (cuota) {
         cuota.montoPagado = Math.max(0, cuota.montoPagado - pago.monto);
@@ -295,4 +304,156 @@ async function cargaInicial(req, res, next) {
   }
 }
 
-module.exports = { listar, obtenerPorId, registrar, actualizar, eliminar, cargaInicial };
+// GET /api/pagos/pendientes/resumen — para la campana de avisos del agente
+async function resumenPendientes(_req, res, next) {
+  try {
+    const pendientes = await Pago.find({ estado: 'Pendiente' }).select('monto createdAt');
+    res.json({
+      cantidad: pendientes.length,
+      monto: pendientes.reduce((acc, p) => acc + p.monto, 0),
+      masAntiguo: pendientes.length ? Math.min(...pendientes.map((p) => p.createdAt)) : null,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// POST /api/pagos/:id/confirmar — el agente verificó el comprobante.
+// Recién ahora el dinero se aplica a las cuotas (con la misma regla de excedente).
+async function confirmar(req, res, next) {
+  try {
+    // "Reclamar" el pago de forma atómica evita que dos agentes lo confirmen a la vez
+    const pago = await Pago.findOneAndUpdate(
+      { _id: req.params.id, estado: 'Pendiente' },
+      { estado: 'Confirmado', revisadoPor: req.usuario?._id, fechaRevision: new Date() },
+      { new: true }
+    );
+    if (!pago) {
+      const existe = await Pago.exists({ _id: req.params.id });
+      return res.status(existe ? 409 : 404).json({
+        mensaje: existe ? 'Este pago ya fue revisado.' : 'Pago no encontrado.',
+      });
+    }
+
+    const contrato = await Contrato.findById(pago.contrato);
+    if (!contrato || contrato.estado === 'Cancelado') {
+      pago.estado = 'Pendiente';
+      pago.revisadoPor = undefined;
+      pago.fechaRevision = undefined;
+      await pago.save();
+      return res.status(400).json({ mensaje: 'El contrato de este pago ya no está vigente.' });
+    }
+
+    const cuotas = await Cuota.find({ contrato: pago.contrato }).sort({ numeroCuota: 1 });
+    let desde = cuotas.find((c) => c.estado !== 'Pagada');
+    if (pago.cuotaSolicitada) {
+      const pedida = cuotas.find((c) => String(c._id) === String(pago.cuotaSolicitada) && c.estado !== 'Pagada');
+      if (pedida) desde = pedida;
+    }
+    const candidatas = desde ? cuotas.filter((c) => c.numeroCuota >= desde.numeroCuota) : [];
+    const { aplicaciones, sobrante } = repartirMonto(candidatas, pago.monto);
+
+    const montoOriginal = pago.monto;
+    const pagos = [pago];
+
+    for (let i = 0; i < aplicaciones.length; i++) {
+      const ap = aplicaciones[i];
+      const cuota = candidatas.find((c) => String(c._id) === String(ap.cuotaId));
+      cuota.montoPagado += ap.monto;
+      cuota.estado = estadoCuotaSegunMonto(cuota);
+      await cuota.save();
+
+      if (i === 0) {
+        pago.cuota = cuota._id;
+        pago.monto = ap.monto;
+      } else {
+        pagos.push(await Pago.create({
+          contrato: pago.contrato, cuota: cuota._id, monto: ap.monto, fecha: pago.fecha, metodo: pago.metodo,
+          referencia: pago.referencia, origen: pago.origen, estado: 'Confirmado',
+          observacion: `Excedente aplicado automáticamente (cuota #${cuota.numeroCuota})`,
+          registradoPor: req.usuario?._id, revisadoPor: req.usuario?._id, fechaRevision: pago.fechaRevision,
+        }));
+      }
+    }
+
+    if (sobrante > 0) {
+      if (aplicaciones.length === 0) {
+        pago.monto = sobrante; // todo queda como abono general en el mismo registro
+      } else {
+        pagos.push(await Pago.create({
+          contrato: pago.contrato, cuota: null, monto: sobrante, fecha: pago.fecha, metodo: pago.metodo,
+          referencia: pago.referencia, origen: pago.origen, estado: 'Confirmado',
+          observacion: 'Abono general (excedente sin cuotas pendientes)',
+          registradoPor: req.usuario?._id, revisadoPor: req.usuario?._id, fechaRevision: pago.fechaRevision,
+        }));
+      }
+    }
+
+    if (req.body?.numeroRecibo) pago.numeroRecibo = String(req.body.numeroRecibo).trim();
+    await pago.save();
+    await reconciliarEstadoContrato(pago.contrato);
+
+    await Historial.create({
+      usuario: req.usuario?._id,
+      tipoAccion: 'PagoConfirmado',
+      entidad: 'Pago',
+      entidadId: pago._id,
+      descripcion: `Se confirmó el pago reportado de L. ${montoOriginal.toFixed(2)} del contrato ${contrato.numeroContrato}.`,
+    });
+
+    res.json({ pagos });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// POST /api/pagos/:id/rechazar — { motivo } obligatorio, el cliente lo verá en su portal
+async function rechazar(req, res, next) {
+  try {
+    const motivo = String(req.body?.motivo || '').trim();
+    if (motivo.length < 3) {
+      return res.status(400).json({ mensaje: 'Escribe el motivo del rechazo para que el cliente lo entienda.' });
+    }
+    const pago = await Pago.findOneAndUpdate(
+      { _id: req.params.id, estado: 'Pendiente' },
+      { estado: 'Rechazado', motivoRechazo: motivo.slice(0, 300), revisadoPor: req.usuario?._id, fechaRevision: new Date() },
+      { new: true }
+    );
+    if (!pago) {
+      const existe = await Pago.exists({ _id: req.params.id });
+      return res.status(existe ? 409 : 404).json({
+        mensaje: existe ? 'Este pago ya fue revisado.' : 'Pago no encontrado.',
+      });
+    }
+
+    await Historial.create({
+      usuario: req.usuario?._id,
+      tipoAccion: 'PagoRechazado',
+      entidad: 'Pago',
+      entidadId: pago._id,
+      descripcion: `Se rechazó el pago reportado de L. ${pago.monto.toFixed(2)}. Motivo: ${motivo}`,
+    });
+
+    res.json(pago);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// GET /api/pagos/:id/comprobante — solo usuarios con sesión
+async function comprobante(req, res, next) {
+  try {
+    const pago = await Pago.findById(req.params.id).select('+comprobante.datos');
+    if (!pago?.comprobante?.datos) {
+      return res.status(404).json({ mensaje: 'Este pago no tiene comprobante.' });
+    }
+    res.set('Content-Type', pago.comprobante.tipo);
+    res.set('Content-Disposition', `inline; filename="${encodeURIComponent(pago.comprobante.nombre || 'comprobante')}"`);
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.send(pago.comprobante.datos);
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { listar, obtenerPorId, registrar, actualizar, eliminar, cargaInicial, resumenPendientes, confirmar, rechazar, comprobante };

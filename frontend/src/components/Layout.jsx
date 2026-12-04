@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import api from '../api/cliente';
 import { useAuth } from '../context/AuthContext';
 import '../styles/layout.css';
 
@@ -10,13 +11,25 @@ const ENLACES = [
   { ruta: '/clientes', etiqueta: '👤 Clientes' },
   { ruta: '/contratos', etiqueta: '📄 Contratos' },
   { ruta: '/pagos', etiqueta: '💳 Pagos' },
-  { ruta: '/usuarios', etiqueta: '🔑 Usuarios' },
+  { ruta: '/usuarios', etiqueta: '🔑 Usuarios', accion: 'usuarios' },
 ];
 
 export default function Layout() {
-  const { usuario, cerrarSesion } = useAuth();
+  const { usuario, cerrarSesion, puede } = useAuth();
   const navigate = useNavigate();
   const [menuAbierto, setMenuAbierto] = useState(false);
+
+  // Aviso de pagos reportados por clientes que esperan validación
+  const [pendientes, setPendientes] = useState({ cantidad: 0, monto: 0 });
+  useEffect(() => {
+    let vivo = true;
+    const cargar = () =>
+      api.get('/pagos/pendientes/resumen').then((r) => vivo && setPendientes(r.data)).catch(() => {});
+    cargar();
+    const timer = setInterval(cargar, 30000);
+    window.addEventListener('pagos-actualizados', cargar);
+    return () => { vivo = false; clearInterval(timer); window.removeEventListener('pagos-actualizados', cargar); };
+  }, []);
 
   function salir() {
     cerrarSesion();
@@ -42,8 +55,19 @@ export default function Layout() {
           </div>
         </div>
 
+        <Link
+          to="/pagos?estado=Pendiente"
+          className={`app-campana ${pendientes.cantidad ? 'activa' : ''}`}
+          onClick={() => setMenuAbierto(false)}
+          title="Pagos reportados por clientes por validar"
+        >
+          🔔 {pendientes.cantidad
+            ? <span><b>{pendientes.cantidad}</b> pago(s) por validar</span>
+            : <span>Sin pagos por validar</span>}
+        </Link>
+
         <nav className="app-nav">
-          {ENLACES.map((e) => (
+          {ENLACES.filter((e) => !e.accion || puede(e.accion)).map((e) => (
             <NavLink
               key={e.ruta}
               to={e.ruta}
@@ -52,6 +76,7 @@ export default function Layout() {
               onClick={() => setMenuAbierto(false)}
             >
               {e.etiqueta}
+              {e.ruta === '/pagos' && pendientes.cantidad > 0 && <span className="app-contador">{pendientes.cantidad}</span>}
             </NavLink>
           ))}
         </nav>

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback } from 'react';
 import api from '../api/cliente';
+import { puedeHacer } from '../utils/roles';
 
 const AuthContext = createContext(null);
 
@@ -23,8 +24,10 @@ export function AuthProvider({ children }) {
     setUsuario(null);
   }, []);
 
+  const puede = useCallback((accion) => puedeHacer(usuario?.rol, accion), [usuario]);
+
   return (
-    <AuthContext.Provider value={{ usuario, iniciarSesion, cerrarSesion }}>
+    <AuthContext.Provider value={{ usuario, iniciarSesion, cerrarSesion, puede }}>
       {children}
     </AuthContext.Provider>
   );

@@ -11,13 +11,16 @@ export default function PortalCliente() {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
 
-  useEffect(() => {
+  const cargar = () =>
     api
       .get(`/portal/${codigo}`)
       .then((r) => setDatos(r.data))
       .catch((err) => setError(err.response?.data?.mensaje || 'No se pudo cargar tu estado de cuenta.'))
       .finally(() => setCargando(false));
-  }, [codigo]);
+
+  useEffect(() => { cargar(); }, [codigo]);
+
+  const reportarPago = async (payload) => (await api.post(`/portal/${codigo}/pagos`, payload)).data.mensaje;
 
   if (cargando) {
     return <div className="estado-centro">Cargando tu estado de cuenta…</div>;
@@ -34,5 +37,5 @@ export default function PortalCliente() {
     );
   }
 
-  return <EstadoCuenta datos={datos} />;
+  return <EstadoCuenta datos={datos} alReportarPago={reportarPago} alActualizar={cargar} />;
 }

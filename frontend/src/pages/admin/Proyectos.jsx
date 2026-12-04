@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../api/cliente';
 import Modal from '../../components/Modal';
 
 const VACIO = { nombre: '', ubicacion: '', descripcion: '' };
 
 export default function Proyectos() {
+  const { puede } = useAuth();
   const [proyectos, setProyectos] = useState([]);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState(null);
@@ -59,7 +61,9 @@ export default function Proyectos() {
     <div>
       <div className="encabezado-pagina">
         <h1>Proyectos</h1>
-        <button className="boton boton-primario" onClick={abrirNuevo}>+ Nuevo proyecto</button>
+        {puede('estructura') && (
+          <button className="boton boton-primario" onClick={abrirNuevo}>+ Nuevo proyecto</button>
+        )}
       </div>
 
       <div className="tarjeta">
@@ -73,8 +77,12 @@ export default function Proyectos() {
                 <td>{p.nombre}</td>
                 <td>{p.ubicacion || '—'}</td>
                 <td style={{ textAlign: 'right' }}>
-                  <button className="boton boton-secundario" onClick={() => abrirEditar(p)} style={{ marginRight: 8 }}>Editar</button>
-                  <button className="boton boton-peligro" onClick={() => eliminar(p._id)}>Eliminar</button>
+                  {puede('estructura') && (
+                    <button className="boton boton-secundario" onClick={() => abrirEditar(p)} style={{ marginRight: 8 }}>Editar</button>
+                  )}
+                  {puede('estructura') && (
+                    <button className="boton boton-peligro" onClick={() => eliminar(p._id)}>Eliminar</button>
+                  )}
                 </td>
               </tr>
             ))}

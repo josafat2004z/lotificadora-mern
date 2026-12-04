@@ -43,7 +43,12 @@ export default function PortalConsulta() {
     }
   }
 
-  if (datos) return <EstadoCuenta datos={datos} alVolver={reiniciar} />;
+  // Se identifica el lote igual que en la consulta
+  const reportarPago = async (payload) =>
+    (await api.post('/portal/pagos', { ...payload, numeroLote, manzana })).data.mensaje;
+  const actualizar = () => api.post('/portal/buscar', { numeroLote, manzana }).then((r) => setDatos(r.data));
+
+  if (datos) return <EstadoCuenta datos={datos} alVolver={reiniciar} alReportarPago={reportarPago} alActualizar={actualizar} />;
 
   return (
     <div className="login">

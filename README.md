@@ -94,8 +94,9 @@ La aplicación queda disponible en `http://localhost:5173`.
 
 ## Módulos del sistema
 
-- **Autenticación** — login con JWT, contraseñas con bcrypt, roles (Administrador,
-  Vendedor, Cobrador).
+- **Autenticación** — login con JWT, contraseñas con bcrypt, roles (Agente,
+  Vendedor, Cobrador). Al iniciar, el servidor convierte automáticamente el rol antiguo `Administrador` en `Agente`.
+- **Pagos en línea con validación** — el cliente reporta un pago desde el portal (monto, fecha, método, referencia y **comprobante** JPG/PNG/PDF de hasta 3 MB). Queda en estado **Pendiente** y no cambia su saldo ni sus cuotas. Un **Agente** revisa el comprobante en *Pagos → Revisar* y lo **confirma** (se aplica a las cuotas, con excedente a las siguientes) o lo **rechaza** con un motivo que el cliente ve en su historial. Estados: Pendiente / Confirmado / Rechazado. Los pagos pendientes avisan al agente con una campana en el menú y un bloque en el Dashboard; solo los confirmados suman a totales y saldos.
 - **Proyectos / Manzanas / Lotes** — jerarquía de ubicación de los terrenos.
 - **Clientes** — datos de contacto de los compradores.
 - **Contratos** — genera automáticamente el calendario de cuotas; si el contrato
@@ -108,6 +109,14 @@ La aplicación queda disponible en `http://localhost:5173`.
 - **Portal del cliente** — página pública (sin login) accesible por un código único
   (UUID) por contrato, con línea de tiempo de progreso, estado de cuenta y botón
   de contacto por WhatsApp.
+
+## Documentación y pruebas (Segundo Parcial)
+
+- `docs/SEGUNDO_PARCIAL.md` — informe por visita con evidencia y guía de demostración.
+- `docs/MODELO_DE_DATOS.md` — diagrama y descripción de las colecciones.
+- `docs/API.md` — endpoints, roles, formatos de respuesta y ejemplos.
+- `docs/pruebas/lotificadora.http` — solicitudes de prueba manual (extensión REST Client).
+- `npm test` (en `backend`) — pruebas unitarias; `npm run probar` — prueba de extremo a extremo de la API (requiere el backend corriendo).
 
 ## Notas técnicas
 
@@ -125,7 +134,7 @@ La aplicación queda disponible en `http://localhost:5173`.
 ## Dos formas de entrar (página de inicio `/`)
 
 - **Clientes** (`/consulta`): el cliente escribe su número de lote y ve su estado de cuenta. Si el mismo número existe en varias manzanas, se le pide también la manzana. Endpoint público `POST /api/portal/buscar`, con límite de 30 intentos por IP cada 15 min.
-- **Administración** (`/login`): acceso del personal. Después de iniciar sesión se entra al panel en `/panel`.
+- **Agente** (`/login`): acceso del personal (antes "Administración"). Después de iniciar sesión se entra al panel en `/panel`.
 - El link secreto por contrato (`/portal/<codigo>`) sigue funcionando.
 
 ## Módulo de Pagos (`/pagos`)
@@ -143,3 +152,8 @@ La aplicación queda disponible en `http://localhost:5173`.
 2. **Frontend en Netlify**: Base directory `frontend`, Build `npm run build`, Publish `dist`.
    Variable: `VITE_API_URL=https://<tu-backend>.onrender.com/api` (se define ANTES de construir).
 3. En Atlas → Network Access debe estar `0.0.0.0/0`.
+
+## Tercer Parcial: finalización, pruebas y despliegue
+- `docs/TERCER_PARCIAL.md` — informe por visita con evidencia y guía de demostración final.
+- `docs/PRUEBAS_TERCER_PARCIAL.md` — pruebas por tipo de usuario, responsive, seguridad y errores corregidos.
+- `docs/DESPLIEGUE.md` — publicación en MongoDB Atlas + Render + Netlify (`render.yaml` incluido).

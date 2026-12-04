@@ -36,3 +36,16 @@ export function aInputFecha(fecha = new Date()) {
 export function deInputFecha(valor) {
   return new Date(`${valor}T12:00:00`).toISOString();
 }
+
+// Colores de la insignia de estado de un pago
+export const COLOR_ESTADO_PAGO = { Pendiente: '#B7791F', Confirmado: '#1E9E7A', Rechazado: '#D64533' };
+
+// Lee un archivo y lo devuelve como { nombre, tipo, base64 } (sin el prefijo data:)
+export function archivoABase64(archivo) {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onload = () => resolve({ nombre: archivo.name, tipo: archivo.type, base64: String(lector.result).split(',')[1] });
+    lector.onerror = () => reject(new Error('No se pudo leer el archivo.'));
+    lector.readAsDataURL(archivo);
+  });
+}

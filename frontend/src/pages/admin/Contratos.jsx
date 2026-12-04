@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../api/cliente';
 import Modal from '../../components/Modal';
 import { formatoLempiras, formatoFecha, COLOR_ESTADO } from '../../utils/formato';
@@ -12,6 +13,7 @@ const VACIO = {
 };
 
 export default function Contratos() {
+  const { puede } = useAuth();
   const [contratos, setContratos] = useState([]);
   const [clientes, setClientes] = useState([]);
   const [proyectos, setProyectos] = useState([]);
@@ -75,7 +77,9 @@ export default function Contratos() {
     <div>
       <div className="encabezado-pagina">
         <h1>Contratos</h1>
-        <button className="boton boton-primario" onClick={abrirNuevo}>+ Nuevo contrato</button>
+        {puede('contratos') && (
+          <button className="boton boton-primario" onClick={abrirNuevo}>+ Nuevo contrato</button>
+        )}
       </div>
 
       <div className="tarjeta">

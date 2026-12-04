@@ -5,6 +5,7 @@ const Pago = require('../models/Pago');
 const Lote = require('../models/Lote');
 const Historial = require('../models/Historial');
 const { generarCuotas } = require('../utils/generadorCuotas');
+const { SOLO_CONFIRMADOS } = require('../utils/pagos');
 const generarNumeroContrato = require('../utils/numeroContrato');
 
 const POPULATE_CONTRATO = [
@@ -15,7 +16,7 @@ const POPULATE_CONTRATO = [
 // Calcula totalPagado sumando los Pagos reales (no las Cuotas), igual que en
 // el sistema de escritorio: así la prima y el excedente SIEMPRE se reflejan.
 async function calcularTotales(contratoId) {
-  const pagos = await Pago.find({ contrato: contratoId });
+  const pagos = await Pago.find({ contrato: contratoId, ...SOLO_CONFIRMADOS }); // los pendientes/rechazados no suman
   const totalPagado = pagos.reduce((acc, p) => acc + p.monto, 0);
   return { totalPagado };
 }

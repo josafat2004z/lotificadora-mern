@@ -15,9 +15,12 @@ import Usuarios from './pages/admin/Usuarios';
 import PortalCliente from './pages/portal/PortalCliente';
 import PortalConsulta from './pages/portal/PortalConsulta';
 import Inicio from './pages/Inicio';
+import NoEncontrada from './pages/NoEncontrada';
+import ErrorBoundary from './components/ErrorBoundary';
 
 export default function App() {
   return (
+    <ErrorBoundary>
     <BrowserRouter>
       <AuthProvider>
         <Routes>
@@ -37,10 +40,13 @@ export default function App() {
             <Route path="/contratos" element={<Contratos />} />
             <Route path="/contratos/:id" element={<ContratoDetalle />} />
             <Route path="/pagos" element={<Pagos />} />
-            <Route path="/usuarios" element={<Usuarios />} />
+            <Route path="/usuarios" element={<RutaProtegida accion="usuarios"><Usuarios /></RutaProtegida>} />
           </Route>
+
+          <Route path="*" element={<NoEncontrada />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }

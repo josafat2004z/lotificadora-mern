@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/cliente';
 import { formatoLempiras, formatoFecha } from '../utils/formato';
 
@@ -39,6 +40,18 @@ export default function Dashboard() {
         <Tarjeta titulo="Contratos activos" valor={resumen.contratosActivos} />
         <Tarjeta titulo="Total recaudado" valor={formatoLempiras(resumen.totalRecaudado)} color="var(--color-exito)" />
       </div>
+
+      {notificaciones.pagosPorValidar?.length > 0 && (
+        <div className="tarjeta" style={{ marginBottom: 16, borderLeft: '4px solid #B7791F' }}>
+          <h3 style={{ marginTop: 0 }}>💳 Pagos por validar ({notificaciones.pagosPorValidar.length})</h3>
+          {notificaciones.pagosPorValidar.slice(0, 6).map((p) => (
+            <div key={p._id} style={{ padding: '8px 0', borderBottom: '1px solid var(--color-borde)', fontSize: 13 }}>
+              <strong>{p.contrato?.cliente?.nombreCompleto}</strong> reportó {formatoLempiras(p.monto)} ({p.metodo}) el {formatoFecha(p.fecha)}
+            </div>
+          ))}
+          <Link to="/pagos?estado=Pendiente" className="boton boton-primario" style={{ marginTop: 10, display: 'inline-flex' }}>Revisar comprobantes</Link>
+        </div>
+      )}
 
       <div className="grid-2" style={{ gap: 16 }}>
         <div className="tarjeta">

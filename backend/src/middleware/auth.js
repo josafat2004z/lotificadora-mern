@@ -24,7 +24,7 @@ async function protegerRuta(req, res, next) {
   }
 }
 
-// Restringe por rol: usar como permitirRoles('Administrador')
+// Restringe por rol: usar como permitirRoles('Agente')
 function permitirRoles(...rolesPermitidos) {
   return (req, res, next) => {
     if (!req.usuario || !rolesPermitidos.includes(req.usuario.rol)) {

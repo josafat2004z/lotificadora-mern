@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../api/cliente';
 import Modal from '../../components/Modal';
 import { formatoLempiras, COLOR_ESTADO } from '../../utils/formato';
@@ -6,6 +7,7 @@ import { formatoLempiras, COLOR_ESTADO } from '../../utils/formato';
 const LOTE_VACIO = { manzana: '', numeroLote: '', areaM2: '', precio: '', observaciones: '' };
 
 export default function Lotes() {
+  const { puede } = useAuth();
   const [proyectos, setProyectos] = useState([]);
   const [manzanas, setManzanas] = useState([]);
   const [lotes, setLotes] = useState([]);
@@ -109,8 +111,12 @@ export default function Lotes() {
           </select>
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
-          <button className="boton boton-secundario" disabled={!proyectoSel} onClick={() => setModalManzana(true)}>+ Manzana</button>
-          <button className="boton boton-primario" disabled={!manzanaSel} onClick={abrirNuevoLote}>+ Lote</button>
+          {puede('estructura') && (
+            <button className="boton boton-secundario" disabled={!proyectoSel} onClick={() => setModalManzana(true)}>+ Manzana</button>
+          )}
+          {puede('estructura') && (
+            <button className="boton boton-primario" disabled={!manzanaSel} onClick={abrirNuevoLote}>+ Lote</button>
+          )}
         </div>
       </div>
 
@@ -128,8 +134,12 @@ export default function Lotes() {
                   <td>{formatoLempiras(l.precio)}</td>
                   <td><span className="pastilla" style={{ background: COLOR_ESTADO[l.estado] }}>{l.estado}</span></td>
                   <td style={{ textAlign: 'right' }}>
-                    <button className="boton boton-secundario" onClick={() => abrirEditarLote(l)} style={{ marginRight: 8 }}>Editar</button>
-                    <button className="boton boton-peligro" onClick={() => eliminarLote(l._id)}>Eliminar</button>
+                    {puede('estructura') && (
+                      <button className="boton boton-secundario" onClick={() => abrirEditarLote(l)} style={{ marginRight: 8 }}>Editar</button>
+                    )}
+                    {puede('estructura') && (
+                      <button className="boton boton-peligro" onClick={() => eliminarLote(l._id)}>Eliminar</button>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -1,0 +1,74 @@
+### Pruebas manuales de la API (extensión "REST Client" de VS Code).
+### Ejecuta primero el login y copia el token en la variable @token.
+
+@api = http://localhost:4000/api
+@token = PEGA_AQUI_EL_TOKEN
+@codigo = PEGA_AQUI_EL_CODIGO_PUBLICO_DEL_CONTRATO
+
+### 1. Salud del servidor
+GET {{api}}/salud
+
+### 2. Login (devuelve el token)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "nombreUsuario": "admin", "contrasena": "admin123" }
+
+### 3. Validación: login sin datos (debe responder 400)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{}
+
+### 4. Ruta protegida SIN token (debe responder 401)
+GET {{api}}/clientes
+
+### 5. Crear proyecto
+POST {{api}}/proyectos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombre": "Residencial Las Flores", "ubicacion": "El Paraíso" }
+
+### 6. Listar proyectos
+GET {{api}}/proyectos
+Authorization: Bearer {{token}}
+
+### 7. Crear cliente
+POST {{api}}/clientes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombreCompleto": "Ana Pérez", "identidad": "0801-1990-12345", "telefono": "9999-8888", "correo": "ana@correo.com" }
+
+### 8. Validación: cliente con datos inválidos (debe responder 400 con detalles)
+POST {{api}}/clientes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nombreCompleto": "A", "correo": "no-es-correo" }
+
+### 9. Buscar clientes
+GET {{api}}/clientes?buscar=Ana
+Authorization: Bearer {{token}}
+
+### 10. Pagos pendientes de validar
+GET {{api}}/pagos?estado=Pendiente
+Authorization: Bearer {{token}}
+
+### 11. Resumen de pendientes (campana)
+GET {{api}}/pagos/pendientes/resumen
+Authorization: Bearer {{token}}
+
+### 12. Portal público: consulta por lote
+POST {{api}}/portal/buscar
+Content-Type: application/json
+
+{ "numeroLote": "1", "manzana": "A" }
+
+### 13. Portal público: consulta por link
+GET {{api}}/portal/{{codigo}}
+
+### 14. Dashboard
+GET {{api}}/dashboard/resumen
+Authorization: Bearer {{token}}

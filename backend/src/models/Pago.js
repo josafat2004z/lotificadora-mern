@@ -14,6 +14,22 @@ const pagoSchema = new mongoose.Schema(
     numeroRecibo: { type: String, trim: true },
     observacion: { type: String, trim: true },
     registradoPor: { type: mongoose.Schema.Types.ObjectId, ref: 'Usuario' },
+
+    // --- Pagos reportados por el cliente desde el portal ---
+    // Los pagos anteriores a esta función no tienen 'estado' y se consideran Confirmados.
+    estado: { type: String, enum: ['Pendiente', 'Confirmado', 'Rechazado'], default: 'Confirmado' },
+    origen: { type: String, enum: ['Agente', 'Cliente'], default: 'Agente' },
+    cuotaSolicitada: { type: mongoose.Schema.Types.ObjectId, ref: 'Cuota', default: null }, // cuota a la que el cliente dice abonar
+    referencia: { type: String, trim: true }, // N° de transferencia / depósito
+    comprobante: {
+      nombre: String,
+      tipo: String,
+      tamano: Number,
+      datos: { type: Buffer, select: false }, // no se envía en los listados
+    },
+    motivoRechazo: { type: String, trim: true },
+    revisadoPor: { type: mongoose.Schema.Types.ObjectId, ref: 'Usuario' },
+    fechaRevision: { type: Date },
   },
   { timestamps: true }
 );

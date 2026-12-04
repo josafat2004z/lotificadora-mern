@@ -13,7 +13,7 @@
 .app-marca small { color: #9DB8AA; font-size: 12px; }
 .app-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
 .app-enlace {
-  display: block; padding: 10px 12px; border-radius: 8px; margin-bottom: 4px;
+  display: flex; align-items: center; padding: 10px 12px; border-radius: 8px; margin-bottom: 4px;
   color: #C9DACF; font-size: 14px; border-left: 3px solid transparent;
 }
 .app-enlace:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
@@ -46,3 +46,8 @@
 @media (prefers-reduced-motion: reduce) {
   .app-lateral { transition: none; }
 }
+
+/* Aviso de pagos por validar */
+.app-campana { display: flex; align-items: center; gap: 8px; margin: 0 12px 10px; padding: 9px 12px; border-radius: 8px; font-size: 13px; text-decoration: none; color: inherit; background: rgba(255,255,255,0.06); }
+.app-campana.activa { background: #B7791F; color: #fff; }
+.app-contador { margin-left: auto; background: #B7791F; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }

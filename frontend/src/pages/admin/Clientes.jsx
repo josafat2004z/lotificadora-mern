@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../api/cliente';
 import Modal from '../../components/Modal';
 
 const VACIO = { nombreCompleto: '', identidad: '', telefono: '', correo: '', direccion: '' };
 
 export default function Clientes() {
+  const { puede } = useAuth();
   const [clientes, setClientes] = useState([]);
   const [buscar, setBuscar] = useState('');
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -66,7 +68,9 @@ export default function Clientes() {
     <div>
       <div className="encabezado-pagina">
         <h1>Clientes</h1>
-        <button className="boton boton-primario" onClick={abrirNuevo}>+ Nuevo cliente</button>
+        {puede('clientes') && (
+          <button className="boton boton-primario" onClick={abrirNuevo}>+ Nuevo cliente</button>
+        )}
       </div>
 
       <div className="campo" style={{ maxWidth: 320 }}>
@@ -90,8 +94,12 @@ export default function Clientes() {
                 <td>{c.telefono || '—'}</td>
                 <td>{c.correo || '—'}</td>
                 <td style={{ textAlign: 'right' }}>
-                  <button className="boton boton-secundario" onClick={() => abrirEditar(c)} style={{ marginRight: 8 }}>Editar</button>
-                  <button className="boton boton-peligro" onClick={() => eliminar(c._id)}>Eliminar</button>
+                  {puede('clientes') && (
+                    <button className="boton boton-secundario" onClick={() => abrirEditar(c)} style={{ marginRight: 8 }}>Editar</button>
+                  )}
+                  {puede('eliminar') && (
+                    <button className="boton boton-peligro" onClick={() => eliminar(c._id)}>Eliminar</button>
+                  )}
                 </td>
               </tr>
             ))}
