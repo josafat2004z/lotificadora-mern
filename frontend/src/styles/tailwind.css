@@ -1,0 +1,22 @@
+/*
+  Tailwind CSS v4 (framework CSS utilitario).
+  Se importan solo el tema y las utilidades (sin "preflight", el reseteo global),
+  para convivir con los componentes propios de global.css (.tarjeta, .boton, .campo...).
+  Uso: <div className="flex items-center gap-4 rounded-xl bg-marca p-6 text-white md:grid-cols-2"> ...
+*/
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Paleta del proyecto, disponible como bg-marca, text-marca-oscuro, border-borde, etc. */
+@theme {
+  --color-marca: #1B5E4B;
+  --color-marca-oscuro: #12342B;
+  --color-fondo: #F4F6F3;
+  --color-exito: #1E9E7A;
+  --color-alerta: #F59E0B;
+  --color-peligro: #EF4444;
+  --color-borde: #E5E7EB;
+  --color-suave: #6B7280;
+  --font-sans: 'Segoe UI', system-ui, Arial, sans-serif;
+}

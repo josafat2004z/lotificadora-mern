@@ -8,10 +8,10 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.fallo) return this.props.children;
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }} role="alert">
-        <div className="tarjeta" style={{ maxWidth: 420 }}>
-          <h2 style={{ marginTop: 0 }}>Algo salió mal</h2>
-          <p>Ocurrió un problema al mostrar esta pantalla. Tus datos están a salvo.</p>
+      <div className="grid min-h-screen place-items-center bg-fondo p-6 text-center" role="alert">
+        <div className="tarjeta w-full max-w-md">
+          <div className="text-xl font-semibold text-marca-oscuro">Algo salió mal</div>
+          <p className="my-4 text-suave">Ocurrió un problema al mostrar esta pantalla. Tus datos están a salvo.</p>
           <button className="boton boton-primario" onClick={() => { window.location.href = '/'; }}>Volver al inicio</button>
         </div>
       </div>

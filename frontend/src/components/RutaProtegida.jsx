@@ -7,10 +7,10 @@ export default function RutaProtegida({ children, accion }) {
   if (!usuario) return <Navigate to="/login" replace />;
   if (accion && !puede(accion)) {
     return (
-      <div className="contenedor" style={{ padding: 24 }}>
-        <div className="tarjeta" role="alert">
-          <h2 style={{ marginTop: 0 }}>🔒 Sin permiso</h2>
-          <p>Tu rol ({usuario.rol}) no tiene acceso a esta sección. Si crees que es un error, habla con un Agente.</p>
+      <div className="p-6">
+        <div className="tarjeta max-w-xl" role="alert">
+          <div className="text-xl font-semibold text-marca-oscuro">🔒 Sin permiso</div>
+          <p className="mt-2 text-suave">Tu rol ({usuario.rol}) no tiene acceso a esta sección. Si crees que es un error, habla con un Agente.</p>
         </div>
       </div>
     );

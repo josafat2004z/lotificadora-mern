@@ -32,10 +32,10 @@ Proyecto: **Lotificadora (MERN)** · Materia: Desarrollo de Portales Web II · U
 | Seguridad básica | §4 |
 | Datos y validaciones | Revisados en backend y formularios; pruebas de datos inválidos → 400 |
 | Entorno de producción | `render.yaml`, `.env.production.example`, validación de entorno al arrancar |
-| Despliegue | `docs/DESPLIEGUE.md` (Atlas + Render + Netlify) |
+| Despliegue | Frontend en Netlify (https://proyectolotificadora.netlify.app), API en Render (https://lotificadora-api.onrender.com) y base en MongoDB Atlas; guía en `docs/DESPLIEGUE.md`. `npm run probar` contra la API publicada: **77 de 77 correctas** (3 dic 2026) |
 
 ## Visita 4 · Producto final
-Funcional ✔ · Integrado ✔ · Responsive ✔ · Módulos principales terminados ✔ · **Área de Empresa** (panel `/panel`) ✔ · **Área de Clientes** (portal `/consulta`, `/portal/:codigo`) ✔ · Base de datos MongoDB ✔ · Frontend y backend comunicados ✔ · Probado y corregido ✔ · Desplegado (según `DESPLIEGUE.md`) · Preparado para demostración (guion abajo).
+Funcional ✔ · Integrado ✔ · Responsive ✔ · Módulos principales terminados ✔ · **Área de Empresa** (panel `/panel`) ✔ · **Área de Clientes** (portal `/consulta`, `/portal/:codigo`) ✔ · Base de datos MongoDB ✔ · Frontend y backend comunicados ✔ · Probado y corregido ✔ · **Desplegado**: frontend https://proyectolotificadora.netlify.app · API https://lotificadora-api.onrender.com/api/salud · Preparado para demostración (guion abajo).
 
 ## Guion de demostración (6 minutos)
 1. **Área de Clientes** (celular o modo responsive): `/consulta` → número de lote + 5 dígitos → estado de cuenta → **Realizar pago** con comprobante.

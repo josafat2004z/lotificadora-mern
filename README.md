@@ -157,3 +157,5 @@ La aplicación queda disponible en `http://localhost:5173`.
 - `docs/TERCER_PARCIAL.md` — informe por visita con evidencia y guía de demostración final.
 - `docs/PRUEBAS_TERCER_PARCIAL.md` — pruebas por tipo de usuario, responsive, seguridad y errores corregidos.
 - `docs/DESPLIEGUE.md` — publicación en MongoDB Atlas + Render + Netlify (`render.yaml` incluido).
+- `docs/CREDENCIALES.md` — usuarios de prueba por rol y cómo entrar al área de clientes.
+- **Estilos:** Tailwind CSS v4 (utilidades, `src/styles/tailwind.css`) junto a CSS propio para los componentes base.
